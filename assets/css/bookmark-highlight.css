@@ -1,0 +1,324 @@
+/* ============================================
+   FILE: assets/css/bookmark-highlight.css
+   Styling untuk Bookmark & Highlight Features
+   COMPATIBLE - Tidak override style existing
+   ============================================ */
+
+/* ============================================
+   BOOKMARK & HIGHLIGHT LIST ITEMS
+   ============================================ */
+.bookmark-item,
+.highlight-item {
+    padding: 15px;
+    border-bottom: 1px solid #f3f4f6;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: transparent;
+}
+
+.bookmark-item:hover,
+.highlight-item:hover {
+    background: #f0f4ff;
+    transform: translateX(5px);
+}
+
+.bookmark-content,
+.highlight-content {
+    flex: 1;
+}
+
+.bookmark-label {
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 5px;
+    font-size: 0.95rem;
+}
+
+.bookmark-meta,
+.highlight-meta {
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+.btn-delete-bookmark,
+.btn-delete-highlight {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+}
+
+.btn-delete-bookmark:hover,
+.btn-delete-highlight:hover {
+    background: #dc2626;
+    transform: scale(1.05);
+}
+
+/* ============================================
+   HIGHLIGHT SPECIFIC STYLING
+   ============================================ */
+.highlight-item {
+    border-left-width: 4px;
+    border-left-style: solid;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.highlight-text {
+    font-size: 0.95rem;
+    color: #374151;
+    margin-bottom: 8px;
+    line-height: 1.5;
+    font-style: italic;
+}
+
+.highlight-note {
+    background: #fef3c7;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #92400e;
+    margin-bottom: 8px;
+    width: 100%;
+}
+
+/* ============================================
+   EMPTY STATE
+   ============================================ */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #9ca3af;
+    font-style: italic;
+    list-style: none;
+}
+
+/* ============================================
+   HIGHLIGHT POPUP (saat select text)
+   ============================================ */
+#highlight-popup {
+    animation: slideUpPopup 0.3s ease-out;
+}
+
+@keyframes slideUpPopup {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+.color-btn {
+    transition: all 0.2s ease;
+}
+
+.color-btn:hover {
+    transform: scale(1.15) !important;
+}
+
+/* ============================================
+   READER CONTROL BUTTONS
+   ============================================ */
+.reader-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.btn-add-bookmark,
+.btn-toggle-highlights {
+    background: white;
+    border: 2px solid #3b82f6;
+    color: #3b82f6;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-add-bookmark:hover,
+.btn-toggle-highlights:hover {
+    background: #3b82f6;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.btn-add-bookmark:active,
+.btn-toggle-highlights:active {
+    transform: translateY(0);
+}
+
+/* ============================================
+   HIGHLIGHT MODAL
+   ============================================ */
+.highlight-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    animation: fadeInModal 0.2s ease-out;
+}
+
+@keyframes fadeInModal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ============================================
+   NOTIFICATION ANIMATIONS
+   ============================================ */
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOut {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+.notification {
+    animation: slideIn 0.3s ease-out;
+}
+
+/* ============================================
+   COLOR PICKER
+   ============================================ */
+#highlight-color-picker {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    background: #f9fafb;
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+
+.color-option {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.color-option:hover {
+    transform: scale(1.15);
+    border-color: #333;
+}
+
+.color-option.active {
+    border-color: #1f2937;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+/* ============================================
+   READING TIMER DISPLAY
+   ============================================ */
+#reading-time-display {
+    background: #f0fdf4;
+    color: #166534;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 768px) {
+    .bookmark-item,
+    .highlight-item {
+        padding: 12px;
+    }
+
+    #highlight-popup {
+        bottom: 60px;
+        padding: 12px;
+        width: 90%;
+        max-width: 400px;
+    }
+
+    .color-btn {
+        width: 35px !important;
+        height: 35px !important;
+    }
+
+    .reader-controls {
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .btn-add-bookmark,
+    .btn-toggle-highlights {
+        font-size: 0.75rem;
+        padding: 5px 10px;
+    }
+}
+
+/* ============================================
+   DARK MODE SUPPORT
+   (Jika body punya class dark-mode)
+   ============================================ */
+body.dark-mode .bookmark-item,
+body.dark-mode .highlight-item {
+    border-bottom-color: #333;
+}
+
+body.dark-mode .bookmark-item:hover,
+body.dark-mode .highlight-item:hover {
+    background: #2a2a2a;
+}
+
+body.dark-mode .bookmark-label,
+body.dark-mode .highlight-text {
+    color: #e5e7eb;
+}
+
+body.dark-mode .bookmark-meta,
+body.dark-mode .highlight-meta {
+    color: #9ca3af;
+}
+
+body.dark-mode #reading-time-display {
+    background: #1e3a1e;
+    color: #86efac;
+}

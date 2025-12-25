@@ -1,0 +1,226 @@
+/* Reader Professional Style - Optimized
+   Anggota 3 - Project ePub Reader 
+*/
+
+:root {
+    /* Light Theme (Default) */
+    --primary: #1e3a8a;
+    --primary-hover: #1e40af;
+    --bg-reader: #f3f4f6;
+    --surface: #ffffff;
+    --text-main: #1f2937;
+    --text-muted: #64748b;
+    --border: #e5e7eb;
+    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+/* 1. Reset & Base */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--bg-reader);
+    color: var(--text-main);
+    transition: all 0.3s ease;
+}
+
+/* 2. Header & Controls */
+.reader-header {
+    height: 60px;
+    background: var(--primary);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 1000;
+    box-shadow: var(--shadow);
+}
+
+.controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.btn-tool {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: 0.2s;
+}
+
+.btn-tool:hover {
+    background: white;
+    color: var(--primary);
+}
+
+/* Tombol Khusus Sepia */
+.theme-btn.sepia {
+    background: #f4ecd8;
+    color: #5b4636;
+    border: 1px solid #d3c6a8;
+}
+
+/* 3. Sidebars (TOC & Search) */
+.sidebar {
+    position: fixed;
+    left: -320px;
+    top: 60px;
+    bottom: 0;
+    width: 300px;
+    background: var(--surface);
+    box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+    z-index: 999;
+    transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.sidebar.active {
+    left: 0;
+}
+
+.sidebar h3 {
+    margin: 0 0 15px 0;
+    font-size: 1.1rem;
+    color: var(--primary);
+    border-bottom: 2px solid var(--bg-reader);
+    padding-bottom: 10px;
+}
+
+/* List UI (Daftar Isi & Hasil Cari) */
+.list-nav {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.list-nav li {
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    transition: 0.2s;
+}
+
+.list-nav li:hover {
+    background-color: var(--bg-reader);
+    color: var(--primary);
+}
+
+/* Styling Khusus Hasil Pencarian */
+#search-results li b {
+    background-color: #fef08a;
+    color: #854d0e;
+    padding: 0 2px;
+}
+
+/* 4. Viewer Area */
+#viewer-container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    position: relative;
+    padding: 15px;
+}
+
+#viewer {
+    width: 100%;
+    max-width: 850px;
+    background: white;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* 5. Navigasi Panah */
+.nav-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.2s;
+    z-index: 10;
+    color: var(--primary);
+    box-shadow: var(--shadow);
+}
+
+.nav-arrow:hover {
+    background: var(--primary);
+    color: white;
+    transform: translateY(-50%) scale(1.1);
+}
+
+#prev { left: 30px; }
+#next { right: 30px; }
+
+/* 6. Footer Progres */
+.reader-footer {
+    height: 35px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+/* 7. THEME OVERRIDES */
+
+/* Dark Mode */
+body.dark-mode {
+    --bg-reader: #121212;
+    --surface: #1e1e1e;
+    --text-main: #e5e7eb;
+    --border: #374151;
+}
+body.dark-mode #viewer {
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+/* Sepia Mode */
+body.sepia-mode {
+    --bg-reader: #f4ecd8;
+    --surface: #fbf0d9;
+    --text-main: #5b4636;
+    --border: #e2d5b5;
+    --primary: #704214;
+}
+
+/* 8. Responsivitas (Mobile) */
+@media (max-width: 768px) {
+    .nav-arrow {
+        bottom: 70px;
+        top: auto;
+        transform: none;
+        width: 40px;
+        height: 40px;
+    }
+    .nav-arrow:hover { transform: scale(1.1); }
+    #prev { left: 15px; }
+    #next { right: 15px; }
+    #viewer-container { padding: 5px; }
+    .sidebar { width: 100%; left: -100%; }
+    .reader-header h1 { font-size: 0.9rem; max-width: 120px; }
+}
