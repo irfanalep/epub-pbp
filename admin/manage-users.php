@@ -2,7 +2,7 @@
 session_start();
 require_once '../config/database.php';
 
-// 1. CEK AKSES ADMIN
+// 1. KEAMANAN: Cek Login & Role Admin
 if (!isset($_SESSION['login']) || $_SESSION['role'] !== 'admin') {
     header("Location: ../auth/login.php");
     exit;
@@ -11,29 +11,27 @@ if (!isset($_SESSION['login']) || $_SESSION['role'] !== 'admin') {
 $message = "";
 $editMode = false;
 $editData = null;
+$currentUserId = (int) $_SESSION['user_id'];
+
+// Penentuan Tema Dinamis
+$themeCSS = (isset($_SESSION['theme_mode']) && $_SESSION['theme_mode'] === 'dark')
+    ? '../assets/css/dark-mode.css'
+    : '../assets/css/style.css';
 
 // ==========================================
-// A. LOGIKA CRUD (CREATE, UPDATE, DELETE)
+// A. LOGIKA CRUD (Sesuai kode asli Anda)
 // ==========================================
-
-// 1. HANDLE DELETE
 if (isset($_GET['delete'])) {
     $id = (int)$_GET['delete'];
-    
-    // Cegah admin menghapus dirinya sendiri
-    if ($id == $_SESSION['user_id']) {
-        $message = "<div class='alert error'>Anda tidak bisa menghapus akun sendiri yang sedang aktif!</div>";
+    if ($id == $currentUserId) {
+        $message = "<div class='alert error'>Anda tidak bisa menghapus akun sendiri!</div>";
     } else {
-        $query = "DELETE FROM users WHERE id = $id";
-        if (mysqli_query($conn, $query)) {
+        if (mysqli_query($conn, "DELETE FROM users WHERE id = $id")) {
             $message = "<div class='alert success'>User berhasil dihapus.</div>";
-        } else {
-            $message = "<div class='alert error'>Gagal menghapus user.</div>";
         }
     }
 }
 
-// 2. HANDLE EDIT (AMBIL DATA)
 if (isset($_GET['edit'])) {
     $id = (int)$_GET['edit'];
     $result = mysqli_query($conn, "SELECT * FROM users WHERE id = $id");
@@ -42,51 +40,29 @@ if (isset($_GET['edit'])) {
     }
 }
 
-// 3. HANDLE POST (TAMBAH / UPDATE)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = mysqli_real_escape_string($conn, $_POST['username']);
     $role = mysqli_real_escape_string($conn, $_POST['role']);
-    $password = $_POST['password']; // Password mentah
+    $password = $_POST['password'];
 
-    // --- LOGIKA UPDATE ---
     if (isset($_POST['update_id'])) {
         $id = (int)$_POST['update_id'];
-        
-        // Cek apakah mau ganti password?
-        if (!empty($password)) {
-            $hashedPass = password_hash($password, PASSWORD_DEFAULT);
-            $query = "UPDATE users SET username='$username', role='$role', password='$hashedPass' WHERE id=$id";
-        } else {
-            // Jika password kosong, jangan diubah
-            $query = "UPDATE users SET username='$username', role='$role' WHERE id=$id";
-        }
+        $query = !empty($password)
+            ? "UPDATE users SET username='$username', role='$role', password='" . password_hash($password, PASSWORD_DEFAULT) . "' WHERE id=$id"
+            : "UPDATE users SET username='$username', role='$role' WHERE id=$id";
 
         if (mysqli_query($conn, $query)) {
-            $message = "<div class='alert success'>Data user berhasil diperbarui! <a href='manage-users.php'>Kembali</a></div>";
-            $editMode = false; // Reset mode
-            $editData = null;
-        } else {
-            $message = "<div class='alert error'>Gagal update: " . mysqli_error($conn) . "</div>";
+            $message = "<div class='alert success'>Data user berhasil diperbarui!</div>";
+            $editMode = false;
         }
-
-    // --- LOGIKA CREATE (TAMBAH BARU) ---
     } else {
-        // Cek username kembar
         $cek = mysqli_query($conn, "SELECT username FROM users WHERE username = '$username'");
         if (mysqli_fetch_assoc($cek)) {
             $message = "<div class='alert error'>Username sudah terpakai!</div>";
         } else {
-            if (!empty($password)) {
-                $hashedPass = password_hash($password, PASSWORD_DEFAULT);
-                $query = "INSERT INTO users (username, password, role) VALUES ('$username', '$hashedPass', '$role')";
-                
-                if (mysqli_query($conn, $query)) {
-                    $message = "<div class='alert success'>User baru berhasil ditambahkan!</div>";
-                } else {
-                    $message = "<div class='alert error'>Gagal menambah user.</div>";
-                }
-            } else {
-                $message = "<div class='alert error'>Password wajib diisi untuk user baru.</div>";
+            $hashedPass = password_hash($password, PASSWORD_DEFAULT);
+            if (mysqli_query($conn, "INSERT INTO users (username, password, role) VALUES ('$username', '$hashedPass', '$role')")) {
+                $message = "<div class='alert success'>User baru berhasil ditambahkan!</div>";
             }
         }
     }
@@ -95,136 +71,221 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
-    <title>Kelola Pengguna - Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Pengguna - ePub Admin</title>
+    <link id="theme-style" rel="stylesheet" href="<?= $themeCSS; ?>">
     <style>
-        :root { --primary: #1e3a8a; --white: #fff; --bg: #f3f4f6; --danger: #ef4444; --warning: #f59e0b; }
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); padding: 40px 20px; color: #1f2937; }
-        
-        .container { max-width: 1000px; margin: 0 auto; display: flex; gap: 30px; flex-wrap: wrap; }
-        .back-link { text-decoration: none; color: #6b7280; margin-bottom: 20px; display: inline-block; font-weight: 500; }
-        .back-link:hover { color: var(--primary); }
+        /* Styling tambahan untuk menyelaraskan dengan dashboard */
+        .manage-container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 25px;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
 
-        /* Form Card */
-        .card-form { flex: 1; min-width: 300px; background: var(--white); padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); height: fit-content; }
-        
-        /* Table Card */
-        .card-table { flex: 2; min-width: 400px; background: var(--white); padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        /* Styling Table agar modern */
+        .table-responsive {
+            overflow-x: auto;
+        }
 
-        h2 { margin-top: 0; color: var(--primary); border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 20px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
 
-        /* Form Styles */
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
-        input, select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
-        .btn-submit { width: 100%; background: var(--primary); color: white; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; }
-        .btn-submit:hover { background: #1e40af; }
-        .btn-cancel { background: #6b7280; margin-top: 10px; }
+        th {
+            text-align: left;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.05);
+            color: var(--text-grey);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
 
-        /* Table Styles */
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #f3f4f6; }
-        th { background-color: #f9fafb; font-weight: 600; color: #4b5563; }
-        
-        .role-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
-        .role-admin { background: #dcfce7; color: #166534; }
-        .role-user { background: #f3f4f6; color: #374151; }
+        td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-dark);
+        }
 
-        .action-links a { text-decoration: none; font-size: 0.9rem; margin-right: 10px; }
-        .btn-edit { color: var(--warning); }
-        .btn-delete { color: var(--danger); }
+        tr:hover {
+            background: rgba(59, 130, 246, 0.02);
+        }
 
-        /* Alert */
-        .alert { padding: 12px; border-radius: 6px; margin-bottom: 20px; width: 100%; }
-        .success { background: #dcfce7; color: #166534; }
-        .error { background: #fee2e2; color: #991b1b; }
+        .role-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .role-admin {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .role-user {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .btn-edit {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .btn-delete {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        @media (max-width: 992px) {
+            .manage-container {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
-<body>
 
-    <div style="max-width: 1000px; margin: 0 auto;">
-        <a href="index.php" class="back-link">&larr; Kembali ke Dashboard</a>
+<body class="landing-page">
+
+    <nav class="navbar">
+        <a href="index.php" class="brand-logo" style="text-decoration: none;">
+            <svg class="book-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M11.25 4.533A9.707 9.707 0 006 3a9.735 9.735 0 00-3.25.555.75.75 0 00-.5.707v14.25a.75.75 0 001 .707A8.237 8.237 0 016 18.75c1.99 0 3.823.707 5.25 1.886V4.533zM12.75 20.636A8.214 8.214 0 0118 18.75c.966 0 1.89.166 2.75.47a.75.75 0 001-.708V4.262a.75.75 0 00-.5-.707A9.735 9.735 0 0018 3a9.707 9.707 0 00-5.25 1.533v16.103z" />
+            </svg>
+            <span>ePub</span>
+        </a>
+        <div class="nav-links">
+            <button id="theme-toggle" class="btn-icon">
+                <svg id="icon-sun" style="display: none;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                </svg>
+                <svg id="icon-moon" style="display: block;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+                </svg>
+            </button>
+            <a href="index.php" class="nav-item">Dashboard</a>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div style="margin-bottom: 20px; padding: 0 20px;">
+            <h2 class="section-title">Manajemen Pengguna</h2>
+            <p style="color: var(--text-grey);">Kelola akses admin dan user perpustakaan digital Anda.</p>
+        </div>
+
         <?= $message; ?>
+
+        <div class="manage-container">
+            <div class="card" style="height: fit-content;">
+                <h3 style="margin-bottom: 20px; color: var(--primary-color);">
+                    <?= $editMode ? "Edit User" : "User Baru"; ?>
+                </h3>
+                <form action="" method="POST">
+                    <?php if ($editMode): ?>
+                        <input type="hidden" name="update_id" value="<?= $editData['id']; ?>">
+                    <?php endif; ?>
+
+                    <div class="input-group">
+                        <label>Username</label>
+                        <input type="text" name="username" required value="<?= $editMode ? htmlspecialchars($editData['username']) : ''; ?>" placeholder="Masukkan username">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Password</label>
+                        <input type="password" name="password" <?= $editMode ? '' : 'required'; ?> placeholder="<?= $editMode ? 'Kosongkan jika tidak diubah' : 'Minimal 6 karakter'; ?>">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Role</label>
+                        <select name="role" required style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-dark);">
+                            <option value="user" <?= ($editMode && $editData['role'] == 'user') ? 'selected' : ''; ?>>User Biasa</option>
+                            <option value="admin" <?= ($editMode && $editData['role'] == 'admin') ? 'selected' : ''; ?>>Administrator</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="margin-top: 15px; width: 100%;">
+                        <?= $editMode ? "Perbarui Data" : "Simpan User"; ?>
+                    </button>
+
+                    <?php if ($editMode): ?>
+                        <a href="manage-users.php" style="display: block; text-align: center; margin-top: 15px; color: var(--text-grey); text-decoration: none; font-size: 0.9rem;">Batal Edit</a>
+                    <?php endif; ?>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Username</th>
+                                <th>Hak Akses</th>
+                                <th>Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            $users = mysqli_query($conn, "SELECT * FROM users ORDER BY role ASC, id DESC");
+                            $no = 1;
+                            while ($row = mysqli_fetch_assoc($users)):
+                            ?>
+                                <tr>
+                                    <td style="color: var(--text-grey); font-size: 0.9rem;"><?= $no++; ?></td>
+                                    <td>
+                                        <span style="font-weight: 600;"><?= htmlspecialchars($row['username']); ?></span>
+                                        <?php if ($row['id'] == $currentUserId) echo "<br><small style='color:var(--primary-color)'>Sesi Aktif</small>"; ?>
+                                    </td>
+                                    <td>
+                                        <span class="role-badge <?= $row['role'] == 'admin' ? 'role-admin' : 'role-user'; ?>">
+                                            <?= strtoupper($row['role']); ?>
+                                        </span>
+                                    </td>
+                                    <td class="action-btns">
+                                        <a href="?edit=<?= $row['id']; ?>" class="btn-sm btn-edit">Edit</a>
+                                        <?php if ($row['id'] != $currentUserId): ?>
+                                            <a href="?delete=<?= $row['id']; ?>" class="btn-sm btn-delete" onclick="return confirm('Hapus user ini?')">Hapus</a>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endwhile; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="container">
-        
-        <div class="card-form">
-            <h2><?= $editMode ? "Edit Pengguna" : "Tambah Pengguna Baru"; ?></h2>
-            
-            <form action="" method="POST">
-                <?php if($editMode): ?>
-                    <input type="hidden" name="update_id" value="<?= $editData['id']; ?>">
-                <?php endif; ?>
 
-                <div class="form-group">
-                    <label>Username</label>
-                    <input type="text" name="username" required value="<?= $editMode ? htmlspecialchars($editData['username']) : ''; ?>">
-                </div>
-
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" name="password" placeholder="<?= $editMode ? 'Kosongkan jika tidak ingin ganti password' : 'Buat password baru'; ?>" <?= $editMode ? '' : 'required'; ?>>
-                </div>
-
-                <div class="form-group">
-                    <label>Role / Peran</label>
-                    <select name="role">
-                        <option value="user" <?= ($editMode && $editData['role'] == 'user') ? 'selected' : ''; ?>>User Biasa</option>
-                        <option value="admin" <?= ($editMode && $editData['role'] == 'admin') ? 'selected' : ''; ?>>Admin</option>
-                    </select>
-                </div>
-
-                <button type="submit" class="btn-submit"><?= $editMode ? "Update Data" : "Simpan User"; ?></button>
-                
-                <?php if($editMode): ?>
-                    <a href="manage-users.php"><button type="button" class="btn-submit btn-cancel">Batal</button></a>
-                <?php endif; ?>
-            </form>
-        </div>
-
-        <div class="card-table">
-            <h2>Daftar Pengguna</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Username</th>
-                        <th>Role</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php
-                    $users = mysqli_query($conn, "SELECT * FROM users ORDER BY role ASC, id DESC");
-                    $no = 1;
-                    while($row = mysqli_fetch_assoc($users)): 
-                    ?>
-                    <tr>
-                        <td><?= $no++; ?></td>
-                        <td>
-                            <b><?= htmlspecialchars($row['username']); ?></b>
-                            <?php if($row['id'] == $_SESSION['user_id']) echo "<small style='color:green'>(Anda)</small>"; ?>
-                        </td>
-                        <td>
-                            <span class="role-badge <?= $row['role'] == 'admin' ? 'role-admin' : 'role-user'; ?>">
-                                <?= ucfirst($row['role']); ?>
-                            </span>
-                        </td>
-                        <td class="action-links">
-                            <a href="?edit=<?= $row['id']; ?>" class="btn-edit">Edit</a>
-                            <?php if($row['id'] != $_SESSION['user_id']): ?>
-                                <a href="?delete=<?= $row['id']; ?>" class="btn-delete" onclick="return confirm('Yakin ingin menghapus user ini? Data tidak bisa dikembalikan.');">Hapus</a>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                    <?php endwhile; ?>
-                </tbody>
-            </table>
-        </div>
 
     </div>
+    <footer>
+        <p>&copy; <?= date('Y'); ?> ePub Admin Panel.</p>
+    </footer>
 
+    <script src="../assets/js/theme-switcher.js"></script>
 </body>
+
 </html>

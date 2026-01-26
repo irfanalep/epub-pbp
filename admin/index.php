@@ -1,5 +1,7 @@
 <?php
 session_start();
+// Tambahkan koneksi database
+require_once '../config/database.php';
 
 // 1. Cek apakah sudah login
 if (!isset($_SESSION["login"])) {
@@ -9,10 +11,20 @@ if (!isset($_SESSION["login"])) {
 
 // 2. Cek apakah role-nya ADMIN
 if ($_SESSION["role"] !== 'admin') {
-    // Jika user biasa coba masuk admin, lempar balik ke dashboard user
     header("Location: ../user/dashboard.php");
     exit;
 }
+
+// 3. AMBIL DATA STATISTIK DARI DATABASE
+// Menghitung total pengguna
+$queryUser = mysqli_query($conn, "SELECT COUNT(*) AS total_user FROM users");
+$dataUser = mysqli_fetch_assoc($queryUser);
+$totalUser = $dataUser['total_user'];
+
+// Menghitung total buku
+$queryBuku = mysqli_query($conn, "SELECT COUNT(*) AS total_buku FROM books");
+$dataBuku = mysqli_fetch_assoc($queryBuku);
+$totalBuku = $dataBuku['total_buku'];
 
 $namaAdmin = $_SESSION['username'];
 $themeCSS = (isset($_SESSION['theme_mode']) && $_SESSION['theme_mode'] === 'dark')
@@ -28,9 +40,35 @@ $themeCSS = (isset($_SESSION['theme_mode']) && $_SESSION['theme_mode'] === 'dark
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - ePub</title>
     <link id="theme-style" rel="stylesheet" href="<?= $themeCSS; ?>">
+    <style>
+        /* Penyesuaian khusus agar Menu Cepat terlihat rapi seperti di screenshot */
+        .quick-menu-container {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
 
+        .quick-menu-container .btn-primary,
+        .quick-menu-container .btn-outline {
+            width: auto;
+            min-width: 200px;
+            padding: 12px 24px;
+        }
 
-    
+        .admin-greeting {
+            margin-right: 15px;
+            color: var(--text-grey);
+        }
+
+        @media (max-width: 768px) {
+
+            .quick-menu-container .btn-primary,
+            .quick-menu-container .btn-outline {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
 
 <body class="landing-page">
@@ -47,19 +85,17 @@ $themeCSS = (isset($_SESSION['theme_mode']) && $_SESSION['theme_mode'] === 'dark
                 <svg id="icon-sun" style="display: none;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
                 </svg>
-
                 <svg id="icon-moon" style="display: block;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
                 </svg>
             </button>
-            <span style="color: #4b5563; margin-right: 15px;">Hai, <b><?= htmlspecialchars($namaAdmin); ?></b></span>
+            <span class="admin-greeting">Hai, <b><?= htmlspecialchars($namaAdmin); ?></b></span>
             <a href="../auth/logout.php" class="btn-outline" style="padding: 8px 16px; font-size: 0.9rem;">Keluar</a>
         </div>
     </nav>
 
     <div class="dashboard-container">
         <h2 class="section-title">Ringkasan Sistem</h2>
-
         <div class="dashboard-grid">
             <div class="card stat-card">
                 <div class="stat-icon">
@@ -68,7 +104,7 @@ $themeCSS = (isset($_SESSION['theme_mode']) && $_SESSION['theme_mode'] === 'dark
                     </svg>
                 </div>
                 <div class="stat-info">
-                    <h3>120</h3>
+                    <h3><?= $totalUser; ?></h3>
                     <p>Total Pengguna</p>
                 </div>
             </div>
@@ -80,49 +116,33 @@ $themeCSS = (isset($_SESSION['theme_mode']) && $_SESSION['theme_mode'] === 'dark
                     </svg>
                 </div>
                 <div class="stat-info">
-                    <h3>450</h3>
+                    <h3><?= $totalBuku; ?></h3>
                     <p>Koleksi Buku</p>
-                </div>
-            </div>
-
-            <div class="card stat-card">
-                <div class="stat-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                        <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm11.378-3.917c-.89-.777-2.366-.777-3.255 0a.75.75 0 01-.988-1.129c1.454-1.272 3.765-1.272 5.219 0a.75.75 0 01-.976 1.13zM12 9a.75.75 0 00-.75.75v3c0 .414.336.75.75.75h3a.75.75 0 00.75-.75.75.75 0 00-.75-.75h-2.25v-2.25A.75.75 0 0012 9z" clip-rule="evenodd" />
-                    </svg>
-                </div>
-                <div class="stat-info">
-                    <h3>12</h3>
-                    <p>Laporan Baru</p>
                 </div>
             </div>
         </div>
 
         <h2 class="section-title">Menu Cepat</h2>
-     <div class="quick-menu">
-    
-    <a href="../books/upload.php" class="btn-primary" style="padding: 12px 20px; text-decoration: none; color: white; background: #1e3a8a; border-radius: 8px; margin-right: 10px;">
-        + Tambah Buku Baru
-    </a>
+        <div class="quick-menu-container">
+            <a href="../books/upload.php" class="btn-primary">
+                + Tambah Buku Baru
+            </a>
 
-  
-      <a href="manage-users.php" class="btn-outline" style="padding: 12px 20px; text-decoration: none; color: #1e3a8a; background: white; border: 1px solid #1e3a8a; border-radius: 8px; font-weight: 600; display: inline-block;">
-    Kelola Pengguna
-</a>
-        
- 
+            <a href="manage-users.php" class="btn-outline">
+                Kelola Pengguna
+            </a>
 
-    <a href="manage-books.php" class="btn-outline" style="margin-left: 10px; padding: 12px 20px; text-decoration: none; color: #1e3a8a; border: 1px solid #1e3a8a; border-radius: 8px;">
-        Kelola Koleksi Buku
-    </a>
-
-</div>
+            <a href="manage-books.php" class="btn-outline">
+                Kelola Koleksi Buku
+            </a>
+        </div>
+    </div>
 
     <footer>
         <p>&copy; <?= date('Y'); ?> ePub Admin Panel.</p>
     </footer>
-    <script src="../assets/js/theme-switcher.js"></script>
 
+    <script src="../assets/js/theme-switcher.js"></script>
 </body>
 
 </html>
